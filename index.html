@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生成绩管理系统</title>
+    <style>
+        /* CSS Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #4a90d9;
+            --primary-dark: #357abd;
+            --secondary-color: #5cb85c;
+            --danger-color: #d9534f;
+            --warning-color: #f0ad4e;
+            --info-color: #5bc0de;
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --border-color: #e0e0e0;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.15);
+            --radius: 8px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .header p {
+            opacity: 0.9;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .stat-card .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .stat-card.total-students .stat-value { color: var(--primary-color); }
+        .stat-card.avg-score .stat-value { color: var(--secondary-color); }
+        .stat-card.top-student .stat-value { color: var(--warning-color); font-size: 1.2rem; }
+        .stat-card.pass-rate .stat-value { color: var(--info-color); }
+
+        /* Main Content Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .score-inputs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .score-inputs .form-group {
+            margin-bottom: 0;
+        }
+
+        .score-inputs input {
+            text-align: center;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(74, 144, 217, 0.3);
+        }
+
+        .btn-success {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #4cae4c;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c9302c;
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #ec971f;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.85rem;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: var(--radius);
+            align-items: center;
+        }
+
+        .toolbar .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .toolbar .search-box input {
+            width: 100%;
+            padding: 10px 12px 10px 35px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+        }
+
+        .toolbar .search-box::before {
+            content: "🔍";
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.9rem;
+        }
+
+        .toolbar select {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            background: white;
+            min-width: 120px;
+        }
+
+        /* Table Styles */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        thead {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            color: white;
+        }
+
+        th {
+            padding: 12px 10px;
+            text-align: center;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        th:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        th .sort-icon {
+            margin-left: 5px;
+            opacity: 0.5;
+        }
+
+        th.sort-asc .sort-icon::after {
+            content: "▲";
+            opacity: 1;
+        }
+
+        th.sort-desc .sort-icon::after {
+            content: "▼";
+            opacity: 1;
+        }
+
+        td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tbody tr {
+            transition: background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        tbody tr:nth-child(even) {
+            background-color: #fafbfc;
+        }
+
+        tbody tr:nth-child(even):hover {
+            background-color: #f0f2f5;
+        }
+
+        .rank-1 { background: linear-gradient(135deg, #ffd700, #ffed4e); font-weight: bold; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0, #e0e0e0); font-weight: bold; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32, #daa520); font-weight: bold; color: white; }
+
+        .score-excellent { color: var(--secondary-color); font-weight: 600; }
+        .score-good { color: var(--info-color); font-weight: 500; }
+        .score-pass { color: var(--warning-color); }
+        .score-fail { color: var(--danger-color); font-weight: 600; }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: var(--radius);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 15px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 12px 20px;
+            border-radius: var(--radius);
+            color: white;
+            font-weight: 500;
+            box-shadow: var(--shadow-hover);
+            animation: slideIn 0.3s ease;
+            min-width: 200px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success { background: var(--secondary-color); }
+        .toast.error { background: var(--danger-color); }
+        .toast.info { background: var(--info-color); }
+        .toast.warning { background: var(--warning-color); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.4rem;
+            }
+
+            .container {
+                padding: 10px;
+            }
+
+            .stats-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stat-card .stat-value {
+                font-size: 1.5rem;
+            }
+
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .toolbar .search-box {
+                min-width: 100%;
+            }
+
+            th, td {
+                padding: 8px 5px;
+                font-size: 0.85rem;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .btn-sm {
+                padding: 3px 6px;
+                font-size: 0.75rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .score-inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Utility Classes */
+        .text-center { text-align: center; }
+        .mt-3 { margin-top: 15px; }
+        .mb-3 { margin-bottom: 15px; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1>📚 学生成绩管理系统</h1>
+        <p>简单易用的学生成绩录入、查询与统计分析工具</p>
+    </header>
+
+    <div class="container">
+        <!-- Statistics Panel -->
+        <div class="stats-panel">
+            <div class="stat-card total-students">
+                <div class="stat-value" id="statTotalStudents">0</div>
+                <div class="stat-label">学生总数</div>
+            </div>
+            <div class="stat-card avg-score">
+                <div class="stat-value" id="statAvgScore">0</div>
+                <div class="stat-label">平均分</div>
+            </div>
+            <div class="stat-card pass-rate">
+                <div class="stat-value" id="statPassRate">0%</div>
+                <div class="stat-label">及格率</div>
+            </div>
+            <div class="stat-card top-student">
+                <div class="stat-value" id="statTopStudent">-</div>
+                <div class="stat-label">第一名</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Student Form -->
+            <div class="card">
+                <div class="card-header">
+                    <span>📝</span>
+                    <span id="formTitle">添加学生</span>
+                </div>
+                <div class="card-body">
+                    <form id="studentForm">
+                        <input type="hidden" id="editId" value="">
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="studentName">姓名 *</label>
+                                <input type="text" id="studentName" placeholder="请输入姓名" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="studentId">学号 *</label>
+                                <input type="text" id="studentId" placeholder="请输入学号" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="studentClass">班级 *</label>
+                            <input type="text" id="studentClass" placeholder="如：高一(1)班" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>成绩 *</label>
+                            <div class="score-inputs">
+                                <div class="form-group">
+                                    <input type="number" id="scoreChinese" placeholder="语文" min="0" max="100" required>
+                                </div>
+                                <div class="form-group">
+                                    <input type="number" id="scoreMath" placeholder="数学" min="0" max="100" required>
+                                </div>
+                                <div class="form-group">
+                                    <input type="number" id="scoreEnglish" placeholder="英语" min="0" max="100" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="btn-group">
+                            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
+                                <span>➕</span> 添加学生
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-block hidden" id="cancelBtn">
+                                取消
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Student List -->
+            <div class="card">
+                <div class="card-header">
+                    <span>📊</span>
+                    <span>学生成绩列表</span>
+                </div>
+                <div class="card-body">
+                    <!-- Toolbar -->
+                    <div class="toolbar">
+                        <div class="search-box">
+                            <input type="text" id="searchInput" placeholder="搜索姓名或学号...">
+                        </div>
+                        <select id="filterClass">
+                            <option value="">所有班级</option>
+                        </select>
+                        <select id="sortBy">
+                            <option value="rank">按排名</option>
+                            <option value="totalDesc">总分 ↓</option>
+                            <option value="totalAsc">总分 ↑</option>
+                            <option value="name">姓名</option>
+                            <option value="studentId">学号</option>
+                        </select>
+                        <button class="btn btn-danger btn-sm" onclick="clearAllData()">
+                            <span>🗑️</span> 清空数据
+                        </button>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="table-container">
+                        <table id="studentTable">
+                            <thead>
+                                <tr>
+                                    <th onclick="sortTable('rank')">
+                                        排名 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('studentId')">
+                                        学号 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('name')">
+                                        姓名 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('class')">
+                                        班级 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('chinese')">
+                                        语文 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('math')">
+                                        数学 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('english')">
+                                        英语 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('total')">
+                                        总分 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th onclick="sortTable('average')">
+                                        平均分 <span class="sort-icon">⇅</span>
+                                    </th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                        <div id="emptyState" class="empty-state hidden">
+                            <div class="empty-state-icon">📭</div>
+                            <p>暂无学生数据</p>
+                            <p style="font-size: 0.85rem; margin-top: 5px;">请在左侧表单添加学生信息</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>⚠️ 确认删除</h3>
+                <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除学生 <strong id="deleteStudentName"></strong> 的记录吗？</p>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 10px;">此操作不可恢复。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">取消</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Management
+        const STORAGE_KEY = 'studentGradeData';
+        let students = [];
+        let deleteTargetId = null;
+        let currentSort = { field: 'rank', order: 'asc' };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            renderTable();
+            updateStats();
+            updateClassFilter();
+            bindEvents();
+        });
+
+        // Event Binding
+        function bindEvents() {
+            // Form submission
+            document.getElementById('studentForm').addEventListener('submit', handleSubmit);
+            
+            // Cancel edit
+            document.getElementById('cancelBtn').addEventListener('click', resetForm);
+            
+            // Search
+            document.getElementById('searchInput').addEventListener('input', debounce(function() {
+                renderTable();
+            }, 300));
+            
+            // Filter by class
+            document.getElementById('filterClass').addEventListener('change', function() {
+                renderTable();
+            });
+            
+            // Sort dropdown
+            document.getElementById('sortBy').addEventListener('change', function() {
+                const value = this.value;
+                switch(value) {
+                    case 'rank':
+                        currentSort = { field: 'rank', order: 'asc' };
+                        break;
+                    case 'totalDesc':
+                        currentSort = { field: 'total', order: 'desc' };
+                        break;
+                    case 'totalAsc':
+                        currentSort = { field: 'total', order: 'asc' };
+                        break;
+                    case 'name':
+                        currentSort = { field: 'name', order: 'asc' };
+                        break;
+                    case 'studentId':
+                        currentSort = { field: 'studentId', order: 'asc' };
+                        break;
+                }
+                renderTable();
+            });
+        }
+
+        // Debounce utility
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Load data from localStorage
+        function loadData() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                if (data) {
+                    students = JSON.parse(data);
+                }
+            } catch (e) {
+                showToast('加载数据失败', 'error');
+                students = [];
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+            } catch (e) {
+                showToast('保存数据失败', 'error');
+            }
+        }
+
+        // Calculate rank for all students
+        function calculateRanks() {
+            const sorted = [...students].sort((a, b) => b.total - a.total);
+            sorted.forEach((student, index) => {
+                const original = students.find(s => s.id === student.id);
+                if (original) {
+                    original.rank = index + 1;
+                }
+            });
+        }
+
+        // Add or Update Student
+        function handleSubmit(e) {
+            e.preventDefault();
+            
+            const editId = document.getElementById('editId').value;
+            const name = document.getElementById('studentName').value.trim();
+            const studentId = document.getElementById('studentId').value.trim();
+            const className = document.getElementById('studentClass').value.trim();
+            const chinese = parseFloat(document.getElementById('scoreChinese').value);
+            const math = parseFloat(document.getElementById('scoreMath').value);
+            const english = parseFloat(document.getElementById('scoreEnglish').value);
+
+            // Validation
+            if (!name || !studentId || !className) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+
+            if (isNaN(chinese) || isNaN(math) || isNaN(english)) {
+                showToast('请输入有效的成绩', 'error');
+                return;
+            }
+
+            if (chinese < 0 || chinese > 100 || math < 0 || math > 100 || english < 0 || english > 100) {
+                showToast('成绩必须在0-100之间', 'error');
+                return;
+            }
+
+            const total = chinese + math + english;
+            const average = (total / 3).toFixed(1);
+
+            if (editId) {
+                // Update existing student
+                const index = students.findIndex(s => s.id === editId);
+                if (index !== -1) {
+                    // Check for duplicate student ID (excluding current student)
+                    const duplicate = students.find(s => s.studentId === studentId && s.id !== editId);
+                    if (duplicate) {
+                        showToast('学号已存在', 'error');
+                        return;
+                    }
+
+                    students[index] = {
+                        ...students[index],
+                        name,
+                        studentId,
+                        class: className,
+                        chinese,
+                        math,
+                        english,
+                        total,
+                        average: parseFloat(average)
+                    };
+                    showToast('学生信息更新成功', 'success');
+                }
+            } else {
+                // Add new student
+                // Check for duplicate student ID
+                const duplicate = students.find(s => s.studentId === studentId);
+                if (duplicate) {
+                    showToast('学号已存在', 'error');
+                    return;
+                }
+
+                const newStudent = {
+                    id: Date.now().toString(),
+                    name,
+                    studentId,
+                    class: className,
+                    chinese,
+                    math,
+                    english,
+                    total,
+                    average: parseFloat(average),
+                    rank: 0
+                };
+                students.push(newStudent);
+                showToast('学生添加成功', 'success');
+            }
+
+            calculateRanks();
+            saveData();
+            renderTable();
+            updateStats();
+            updateClassFilter();
+            resetForm();
+        }
+
+        // Edit Student
+        function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (!student) return;
+
+            document.getElementById('editId').value = student.id;
+            document.getElementById('studentName').value = student.name;
+            document.getElementById('studentId').value = student.studentId;
+            document.getElementById('studentClass').value = student.class;
+            document.getElementById('scoreChinese').value = student.chinese;
+            document.getElementById('scoreMath').value = student.math;
+            document.getElementById('scoreEnglish').value = student.english;
+
+            document.getElementById('formTitle').textContent = '编辑学生';
+            document.getElementById('submitBtn').innerHTML = '<span>💾</span> 保存修改';
+            document.getElementById('cancelBtn').classList.remove('hidden');
+
+            // Scroll to form on mobile
+            if (window.innerWidth <= 1024) {
+                document.querySelector('.card').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Reset Form
+        function resetForm() {
+            document.getElementById('studentForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('formTitle').textContent = '添加学生';
+            document.getElementById('submitBtn').innerHTML = '<span>➕</span> 添加学生';
+            document.getElementById('cancelBtn').classList.add('hidden');
+        }
+
+        // Delete Student
+        function deleteStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                deleteTargetId = id;
+                document.getElementById('deleteStudentName').textContent = student.name;
+                document.getElementById('deleteModal').classList.add('active');
+            }
+        }
+
+        function confirmDelete() {
+            if (deleteTargetId) {
+                students = students.filter(s => s.id !== deleteTargetId);
+                calculateRanks();
+                saveData();
+                renderTable();
+                updateStats();
+                updateClassFilter();
+                showToast('学生记录已删除', 'success');
+            }
+            closeDeleteModal();
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('active');
+            deleteTargetId = null;
+        }
+
+        // Clear All Data
+        function clearAllData() {
+            if (students.length === 0) {
+                showToast('没有数据需要清空', 'info');
+                return;
+            }
+            
+            if (confirm('确定要清空所有学生数据吗？此操作不可恢复！')) {
+                students = [];
+                saveData();
+                renderTable();
+                updateStats();
+                updateClassFilter();
+                showToast('所有数据已清空', 'success');
+            }
+        }
+
+        // Get Score Class
+        function getScoreClass(score) {
+            if (score >= 90) return 'score-excellent';
+            if (score >= 80) return 'score-good';
+            if (score >= 60) return 'score-pass';
+            return 'score-fail';
+        }
+
+        // Render Table
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterClass = document.getElementById('filterClass').value;
+
+            // Filter students
+            let filtered = students.filter(student => {
+                const matchSearch = student.name.toLowerCase().includes(searchTerm) || 
+                                   student.studentId.toLowerCase().includes(searchTerm);
+                const matchClass = !filterClass || student.class === filterClass;
+                return matchSearch && matchClass;
+            });
+
+            // Sort students
+            filtered.sort((a, b) => {
+                let valA = a[currentSort.field];
+                let valB = b[currentSort.field];
+                
+                if (typeof valA === 'string') {
+                    valA = valA.toLowerCase();
+                    valB = valB.toLowerCase();
+                }
+                
+                if (currentSort.order === 'asc') {
+                    return valA > valB ? 1 : -1;
+                } else {
+                    return valA < valB ? 1 : -1;
+                }
+            });
+
+            // Update sort indicators
+            document.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(student => `
+                <tr>
+                    <td class="${student.rank <= 3 ? 'rank-' + student.rank : ''}">${student.rank}</td>
+                    <td>${student.studentId}</td>
+                    <td><strong>${student.name}</strong></td>
+                    <td>${student.class}</td>
+                    <td class="${getScoreClass(student.chinese)}">${student.chinese}</td>
+                    <td class="${getScoreClass(student.math)}">${student.math}</td>
+                    <td class="${getScoreClass(student.english)}">${student.english}</td>
+                    <td><strong>${student.total}</strong></td>
+                    <td>${student.average}</td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn btn-warning btn-sm" onclick="editStudent('${student.id}')">
+                                ✏️ 编辑
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${student.id}')">
+                                🗑️ 删除
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Sort Table
+        function sortTable(field) {
+            if (currentSort.field === field) {
+                currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.field = field;
+                currentSort.order = 'desc';
+            }
+            renderTable();
+        }
+
+        // Update Statistics
+        function updateStats() {
+            const totalStudents = students.length;
+            
+            if (totalStudents === 0) {
+                document.getElementById('statTotalStudents').textContent = '0';
+                document.getElementById('statAvgScore').textContent = '0';
+                document.getElementById('statPassRate').textContent = '0%';
+                document.getElementById('statTopStudent').textContent = '-';
+                return;
+            }
+
+            // Calculate average score
+            const totalScore = students.reduce((sum, s) => sum + s.average, 0);
+            const avgScore = (totalScore / totalStudents).toFixed(1);
+
+            // Calculate pass rate (average >= 60)
+            const passCount = students.filter(s => s.average >= 60).length;
+            const passRate = ((passCount / totalStudents) * 100).toFixed(1);
+
+            // Find top student
+            const topStudent = students.reduce((max, s) => s.total > max.total ? s : max, students[0]);
+
+            document.getElementById('statTotalStudents').textContent = totalStudents;
+            document.getElementById('statAvgScore').textContent = avgScore;
+            document.getElementById('statPassRate').textContent = passRate + '%';
+            document.getElementById('statTopStudent').textContent = topStudent ? topStudent.name : '-';
+        }
+
+        // Update Class Filter Options
+        function updateClassFilter() {
+            const select = document.getElementById('filterClass');
+            const currentValue = select.value;
+            const classes = [...new Set(students.map(s => s.class))].sort();
+            
+            select.innerHTML = '<option value="">所有班级</option>';
+            classes.forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls;
+                option.textContent = cls;
+                select.appendChild(option);
+            });
+            
+            select.value = currentValue;
+        }
+
+        // Show Toast Notification
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icons = {
+                success: '✅',
+                error: '❌',
+                warning: '⚠️',
+                info: 'ℹ️'
+            };
+            
+            toast.textContent = `${icons[type] || 'ℹ️'} ${message}`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Close modal on overlay click
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeDeleteModal();
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeDeleteModal();
+                if (!document.getElementById('cancelBtn').classList.contains('hidden')) {
+                    resetForm();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
